@@ -78,3 +78,11 @@ The matching GTA9P kernel source was checked directly in `gta9p/android_kernel_t
 This narrows the conclusion: the source confirms a WCN3990/Slimbus audio/codec path, but does not expose the legacy Iris radio-HCI transport expected by old `init.qti.fm.sh` scripts. Therefore `bt_fm_slim.ko` cannot be treated as a substitute for `radio_iris_transport`, and its presence does not prove that the proprietary Qualcomm FM HIDL implementation can tune the radio.
 
 No driver, DTS, init, VINTF, or proprietary binary was changed as part of this investigation.
+
+### 7. ELF dependency check: FM implementation versus Bluetooth service (2026-12-27)
+
+The two AArch64 vendor ELF files in this repository were inspected independently:
+- `vendor.qti.hardware.fm@1.0-impl.so` has a `DT_NEEDED` entry for `android.hardware.bluetooth@1.0-impl-qti.so`, in addition to `vendor.qti.hardware.fm@1.0.so` and QMI libraries. The required Bluetooth implementation library is not present in the current GTA9P vendor tree.
+- `android.hardware.bluetooth@1.0-service-qti` does **not** list `android.hardware.bluetooth@1.0-impl-qti.so` in its own `DT_NEEDED` entries. It does list `vendor.qti.hardware.fm@1.0.so`; its ELF strings include the IFmHci interface descriptor and messages `Registering FM Service` / `Error while registering FM service`.
+
+This corrects an important distinction: the missing `android.hardware.bluetooth@1.0-impl-qti.so` is a direct dependency of the FM implementation shared object, not a direct dependency of the Bluetooth service executable. The Bluetooth service binary contains static evidence that it has an FM registration path, but that does not prove registration succeeds at runtime. Nor does it prove the missing implementation library can be supplied from a different device. We still need the exact matching SM-X216B library (or authoritative evidence that this build does not require it) and a successful runtime `IFmHci/default` registration before claiming a complete stack.
