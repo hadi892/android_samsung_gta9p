@@ -65,3 +65,16 @@ The matching GTA9P kernel source was checked directly in `gta9p/android_kernel_t
 This narrows the conclusion: the source confirms a WCN3990/Slimbus audio/codec path, but does not expose the RF control transport needed by the Qualcomm FM HIDL implementation. The proprietary `vendor.qti.hardware.fm@1.0-impl.so` and `fm_qsoc_patches` therefore cannot be assumed to work merely because `bt_fm_slim.ko` and the FM blobs are present. The exact matching Samsung Bluetooth/FM implementation and its runtime registration path remain unverified.
 
 No driver, DTS, init, VINTF, or proprietary binary was changed as part of this investigation.
+
+### 6. Kernel-level check of the WCN3990 Slimbus driver (2026-12-27)
+
+The matching GTA9P kernel source was checked directly in `gta9p/android_kernel_tree_samsung_sm6375`, branch `android-14`:
+- `drivers/bluetooth/btfm_slim.c`, `btfm_slim.h`, `btfm_slim_slave.c`, and `btfm_slim_codec.c` are present. `drivers/bluetooth/Makefile` combines these files into `bt_fm_slim.ko` under `CONFIG_BTFM_SLIM`.
+- The driver matches the Slimbus ID `btfmslim_slave`, which is explicitly declared beneath the Blair `slim@a5c0000/wcn3990` node. It registers an ALSA SoC codec/DAIs and a character device named `/dev/btfmslim` (class `btfmslim-dev`).
+- Its ioctl handler recognizes only `BT_CMD_SLIM_TEST`, which calls `btfm_slim_hw_init()`. The code's read/write functions access Slimbus IFD/PGD registers and manage audio channels; the codec DAI table includes FM transmit audio ports. This is a Bluetooth/FM audio and Slimbus-control path, not a radio frequency tuning API.
+- The inspected `btfm_slim.c` contains no `EXPORT_SYMBOL` declarations. Its internal C functions are not exported as a general kernel symbol interface for a separate FM HAL.
+- The inspected GTA9P kernel tree does not contain a matching `drivers/media/radio/radio-iris.c` implementation, nor a confirmed `radio_iris_transport` implementation. The presence of a UAPI header with Iris command definitions is not the same as a registered Iris transport driver. The GTA9P overlay has no `compatible = "qcom,iris_fm"` node.
+
+This narrows the conclusion: the source confirms a WCN3990/Slimbus audio/codec path, but does not expose the legacy Iris radio-HCI transport expected by old `init.qti.fm.sh` scripts. Therefore `bt_fm_slim.ko` cannot be treated as a substitute for `radio_iris_transport`, and its presence does not prove that the proprietary Qualcomm FM HIDL implementation can tune the radio.
+
+No driver, DTS, init, VINTF, or proprietary binary was changed as part of this investigation.
