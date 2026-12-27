@@ -26,6 +26,19 @@ Qualcomm Bluetooth HIDL implementations can register the FM `IFmHci` interface f
 A Sony Qualcomm FM integration issue separately documents clients waiting for `IFmHci/default` when the required proprietary service component is unavailable: https://github.com/sonyxperiadev/vendor-qcom-opensource-fm-commonsys/issues/1
 The exact QTI Bluetooth binary in this repository must still be verified to register IFmHci on this build; presence of the file alone is not runtime proof. The static ELF audit also finds that `vendor.qti.hardware.fm@1.0-impl.so` needs `android.hardware.bluetooth@1.0-impl-qti.so`, which is not currently present in this repository's vendor tree. This dependency must be sourced from the matching SM-X216B vendor build, not borrowed from an unrelated device.
 
+
+### 5. Cross-check against the public Samsung GTA9P vendor source and FCC report
+A public Samsung GTA9P vendor-common repository exists for the same product family: `bthavanish/android_vendor_samsung_gta9p-common`, branch `lineage-23.2`. Its tree contains the Qualcomm FM implementation, FM utilities, and the inherited FM init script. Its sibling device-specific vendor repository identifies its blob source as firmware `X216BXXS9DYJ7` (Android 14 / One UI 6.1). This is useful corroboration that Samsung's GTA9P software package carries Qualcomm FM-related components, but it does not prove a physical tuner is fitted or that FM reception works.
+The public common vendor tree does **not** contain `vendor/lib64/hw/android.hardware.bluetooth@1.0-impl-qti.so`; therefore it does not solve the unresolved DT_NEEDED dependency. The Xiaomi SM6375 common device tree lists the same library, but that is a different OEM/device and is not an acceptable binary source for this Samsung tablet.
+Reference repositories:
+- https://github.com/bthavanish/android_vendor_samsung_gta9p-common/tree/lineage-23.2
+- https://github.com/bthavanish/android_vendor_samsung_gta9p/tree/lineage-23.2
+- https://github.com/xiaomi-sm6375-devs/android_device_xiaomi_sm6375-common/blob/lineage-23.2/proprietary-files.txt
+
+The publicly available CTTL/FCC EMC report for model SM-X216B, FCC ID ZCASMX216B, dated 2023-08-30, describes the product as a GSM/WCDMA/LTE/5GNR tablet with Bluetooth and WLAN. In its equipment-description checklist, the FM item is not checked. This is a material warning against assuming that a working FM receiver is physically supported. It is not, by itself, conclusive proof that no FM-capable silicon path exists, but it means software-only enablement cannot be promised from the current evidence.
+Report: https://fccid.io/ZCASMX216B
+PDF: https://fccid.io/m/6a6d8939f34313eb613f8ec151df5ec00887f9a17f26ddbce7a34c.pdf
+
 ## Safe conclusion
 - Confirmed in source: AArch64 FM blobs and QMI dependencies are present; WCN3990/Slimbus declarations and `bt_fm_slim.ko` are present.
 - Not confirmed: the missing Bluetooth implementation dependency, whether the present Qualcomm Bluetooth service registers `IFmHci/default` on this build, firmware/calibration pairing, and Android 16 runtime compatibility.
