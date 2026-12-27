@@ -24,10 +24,10 @@ Do not enable RTC6226 or add an I2C device node without board-level evidence for
 The device manifest advertises `vendor.qti.hardware.fm@1.0::IFmHci/default`. The repository contains the Qualcomm Bluetooth service executable `vendor/bin/hw/android.hardware.bluetooth@1.0-service-qti` and its init rc, as well as the FM interface/implementation shared libraries and `fm_qsoc_patches`.
 Qualcomm Bluetooth HIDL implementations can register the FM `IFmHci` interface from the Bluetooth service process; a standalone executable named `vendor.qti.hardware.fm@1.0-service` is not necessarily expected. A captured Qualcomm boot log shows the Bluetooth service attempting to register FM and failing when the VINTF entry/passthrough implementation is missing: https://gist.github.com/chrmhoffmann/6d2b92c2c63f19c57517c41eb50caed2
 A Sony Qualcomm FM integration issue separately documents clients waiting for `IFmHci/default` when the required proprietary service component is unavailable: https://github.com/sonyxperiadev/vendor-qcom-opensource-fm-commonsys/issues/1
-The exact QTI Bluetooth binary in this repository must still be verified to register IFmHci on this build; presence of the file alone is not runtime proof.
+The exact QTI Bluetooth binary in this repository must still be verified to register IFmHci on this build; presence of the file alone is not runtime proof. The static ELF audit also finds that `vendor.qti.hardware.fm@1.0-impl.so` needs `android.hardware.bluetooth@1.0-impl-qti.so`, which is not currently present in this repository's vendor tree. This dependency must be sourced from the matching SM-X216B vendor build, not borrowed from an unrelated device.
 
 ## Safe conclusion
 - Confirmed in source: AArch64 FM blobs and QMI dependencies are present; WCN3990/Slimbus declarations and `bt_fm_slim.ko` are present.
-- Not confirmed: whether the present Qualcomm Bluetooth service registers `IFmHci/default` on this build, firmware/calibration pairing, and Android 16 runtime compatibility.
+- Not confirmed: the missing Bluetooth implementation dependency, whether the present Qualcomm Bluetooth service registers `IFmHci/default` on this build, firmware/calibration pairing, and Android 16 runtime compatibility.
 - Do not copy an FM service binary from an unrelated device and do not enable RTC6226 by assumption.
 - The next valid engineering step is to identify the exact FM service executable and matching firmware from an SM-X216B firmware/vendor source, then verify its ELF dependencies and init/VINTF integration before any device-side testing.
