@@ -112,6 +112,12 @@ def main():
     add("PASS" if bt_impl_listed else "BLOCKER", "FM Bluetooth dependency extraction manifest",
         bt_impl_rel + " is declared for extraction from the matching SM-X216B vendor source"
         if bt_impl_listed else bt_impl_rel + " is absent from device/samsung/sm6375-common/proprietary-files.txt")
+    # A manifest entry is only an extraction instruction. It is not the blob.
+    bt_impl_blob = VENDOR/"lib64/hw/android.hardware.bluetooth@1.0-impl-qti.so"
+    add("FOUND" if bt_impl_blob.is_file() else "BLOCKER",
+        "FM Bluetooth dependency blob",
+        f"{bt_impl_blob.stat().st_size} bytes present" if bt_impl_blob.is_file()
+        else "listed for extraction, but the actual proprietary binary is absent from the vendor tree")
 
     bt_service = VENDOR/"bin/hw/android.hardware.bluetooth@1.0-service-qti"
     bt_service_rc = VENDOR/"etc/init/android.hardware.bluetooth@1.0-service-qti.rc"
