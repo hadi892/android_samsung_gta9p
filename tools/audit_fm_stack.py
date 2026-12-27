@@ -103,13 +103,19 @@ def main():
     except Exception as exc:
         add("BLOCKER", "VINTF manifest", str(exc))
 
-    services = [VENDOR/"bin/hw/vendor.qti.hardware.fm@1.0-service",
-                VENDOR/"bin/hw/vendor.qti.hardware.fm@1.0-service-qti"]
-    if any(p.is_file() for p in services):
-        add("PASS", "FM HIDL service executable", "matching service file found")
+    # Qualcomm commonly registers IFmHci from its Bluetooth HIDL service;
+    # do not require a fictitious standalone vendor.qti FM service binary.
+    bt_service = VENDOR/"bin/hw/android.hardware.bluetooth@1.0-service-qti"
+    bt_service_rc = VENDOR/"etc/init/android.hardware.bluetooth@1.0-service-qti.rc"
+    if bt_service.is_file() and bt_service_rc.is_file():
+        add("FOUND", "Qualcomm Bluetooth/FM service host",
+            "android.hardware.bluetooth@1.0-service-qti and its init rc exist; verify IFmHci registration in this exact binary/runtime")
+    elif bt_service.is_file():
+        add("UNVERIFIED", "Qualcomm Bluetooth/FM service host",
+            "Bluetooth QTI service binary exists but its init rc is missing")
     else:
-        add("BLOCKER", "FM HIDL service executable",
-            "not found; manifest declaration alone cannot register IFmHci/default")
+        add("BLOCKER", "Qualcomm Bluetooth/FM service host",
+            "android.hardware.bluetooth@1.0-service-qti not found; Qualcomm FM IFmHci registration may be unavailable")
 
     module_hits = []
     for base in (KERNEL, ROOT/"device/samsung/gta9p/prebuilt/modules",
