@@ -84,7 +84,7 @@ def main():
         starters = []
         for init_file in init_rc_files:
             try:
-                if re.search(r"(?m)^\\s*start\\s+fm_dl\\s*$", init_file.read_text(errors="replace")):
+                if re.search(r"(?m)^\s*start\s+fm_dl\s*$", init_file.read_text(errors="replace")):
                     starters.append(str(init_file.relative_to(ROOT)))
             except OSError:
                 pass
@@ -119,8 +119,8 @@ def main():
                 module_hits.extend(base.rglob(name))
     modules_load = ROOT/"device/samsung/gta9p/modules.load"
     load_text = modules_load.read_text(errors="replace") if modules_load.is_file() else ""
-    bt_fm_listed = bool(re.search(r"(?m)^\\s*bt_fm_slim\\.ko\\s*$", load_text))
-    iris_listed = bool(re.search(r"(?m)^\\s*radio_iris_transport\\.ko\\s*$", load_text))
+    bt_fm_listed = bool(re.search(r"(?m)^\s*bt_fm_slim\.ko\s*$", load_text))
+    iris_listed = bool(re.search(r"(?m)^\s*radio_iris_transport\.ko\s*$", load_text))
     add("FOUND" if bt_fm_listed else "UNVERIFIED", "bt_fm_slim module list",
         "bt_fm_slim.ko is listed in device/samsung/gta9p/modules.load; this is evidence of a Slimbus FM transport component, not proof the tuner is operational"
         if bt_fm_listed else "bt_fm_slim.ko is not listed in modules.load")
