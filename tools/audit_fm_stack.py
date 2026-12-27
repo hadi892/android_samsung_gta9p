@@ -77,7 +77,20 @@ def main():
         add("PASS" if "fm_qsoc_patches" in st and "vendor.hw.fm.mode" in st else "BLOCKER",
             "FM shell logic", "Qualcomm patch utility and mode property found" if "fm_qsoc_patches" in st and "vendor.hw.fm.mode" in st else "expected call/property absent")
         if "radio_iris_transport" in st:
-            add("UNVERIFIED", "kernel transport", "script expects /sys/module/radio_iris_transport/parameters/fmsmd_set")
+            add("UNVERIFIED", "kernel transport", "script expects /sys/module/radio_iris_transport/parameters/fmsmd_set; this must exist on the target kernel")
+        # The Qualcomm init fragment declares fm_dl as disabled/oneshot.
+        # A declaration alone does not start it; locate an explicit start trigger.
+        init_rc_files = list(ROOT.rglob("*.rc"))
+        starters = []
+        for init_file in init_rc_files:
+            try:
+                if re.search(r"(?m)^\\s*start\\s+fm_dl\\s*$", init_file.read_text(errors="replace")):
+                    starters.append(str(init_file.relative_to(ROOT)))
+            except OSError:
+                pass
+        add("PASS" if starters else "BLOCKER", "FM init start trigger",
+            ", ".join(starters) if starters else
+            "fm_dl is disabled/oneshot, but no 'start fm_dl' directive was found in repository init rc files")
 
     manifest = DEVICE / "configs/manifest.xml"
     try:
@@ -104,9 +117,19 @@ def main():
         if base.exists():
             for name in ("radio_iris_transport.ko", "bt_fm_slim.ko"):
                 module_hits.extend(base.rglob(name))
-    add("FOUND" if module_hits else "UNVERIFIED", "FM kernel transport",
-        ", ".join(str(p.relative_to(ROOT)) for p in module_hits) if module_hits
-        else "no named module found; it could be built-in or absent")
+    modules_load = ROOT/"device/samsung/gta9p/modules.load"
+    load_text = modules_load.read_text(errors="replace") if modules_load.is_file() else ""
+    bt_fm_listed = bool(re.search(r"(?m)^\\s*bt_fm_slim\\.ko\\s*$", load_text))
+    iris_listed = bool(re.search(r"(?m)^\\s*radio_iris_transport\\.ko\\s*$", load_text))
+    add("FOUND" if bt_fm_listed else "UNVERIFIED", "bt_fm_slim module list",
+        "bt_fm_slim.ko is listed in device/samsung/gta9p/modules.load; this is evidence of a Slimbus FM transport component, not proof the tuner is operational"
+        if bt_fm_listed else "bt_fm_slim.ko is not listed in modules.load")
+    if iris_listed or any(p.name == "radio_iris_transport.ko" for p in module_hits):
+        add("FOUND", "radio_iris_transport module",
+            "module file or modules.load entry found; verify it is the correct driver for this board")
+    else:
+        add("BLOCKER", "radio_iris_transport expected by Qualcomm script",
+            "init.qti.fm.sh writes /sys/module/radio_iris_transport/parameters/fmsmd_set, but no matching module file or modules.load entry was found")
 
     board = DEVICE/"BoardConfigCommon.mk"
     if board.is_file() and "PRODUCT_TARGET_VNDK_VERSION := 35" in board.read_text(errors="replace"):
