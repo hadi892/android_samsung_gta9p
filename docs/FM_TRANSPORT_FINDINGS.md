@@ -86,3 +86,14 @@ The two AArch64 vendor ELF files in this repository were inspected independently
 - `android.hardware.bluetooth@1.0-service-qti` does **not** list `android.hardware.bluetooth@1.0-impl-qti.so` in its own `DT_NEEDED` entries. It does list `vendor.qti.hardware.fm@1.0.so`; its ELF strings include the IFmHci interface descriptor and messages `Registering FM Service` / `Error while registering FM service`.
 
 This corrects an important distinction: the missing `android.hardware.bluetooth@1.0-impl-qti.so` is a direct dependency of the FM implementation shared object, not a direct dependency of the Bluetooth service executable. The Bluetooth service binary contains static evidence that it has an FM registration path, but that does not prove registration succeeds at runtime. Nor does it prove the missing implementation library can be supplied from a different device. We still need the exact matching SM-X216B library (or authoritative evidence that this build does not require it) and a successful runtime `IFmHci/default` registration before claiming a complete stack.
+
+
+### 8. The inherited FM init script hard-requires the legacy Iris transport (2026-12-27)
+
+The public GTA9P common-vendor tree contains both `proprietary/vendor/etc/init/init.qti.fm.rc` and `proprietary/vendor/etc/init.qti.fm.sh`.
+- The rc defines `service fm_dl /vendor/bin/init.qti.fm.sh` with `class late_start`, `user system`, `group system`, `disabled`, and `oneshot`. The service is not started merely by being declared; some separate init trigger or explicit start is required.
+- In `normal` mode, the shell script writes `1` to `/sys/module/radio_iris_transport/parameters/fmsmd_set` and then invokes `/vendor/bin/fm_qsoc_patches 199217 0`. Other modes also invoke the patch utility. The script sets `vendor.hw.fm.init=1` only after the patch utility exits successfully.
+- The matching GTA9P kernel source audit did not find a `radio_iris_transport` implementation or module, while it did find the separate WCN3990 `bt_fm_slim` driver. Consequently, the inherited FM init script and the inspected kernel source currently show a transport mismatch. This is stronger evidence than merely noting that a sysfs node was absent at runtime: the expected transport implementation itself has not been located in the matching source tree.
+- The same common-vendor tree contains the QTI Bluetooth service rc, but the listed init rc files contain no separate FM service rc. The Bluetooth service executable's FM registration path is documented in section 7; runtime registration still needs proof.
+
+Do not start `fm_dl` manually, create the missing sysfs path, or substitute a guessed transport. First locate the matching Samsung SM-X216B transport source/binary or establish that the shipped FM script is stale and identify the correct WCN3990 FM control interface. No device-side changes are justified by the present evidence.
