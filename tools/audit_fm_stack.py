@@ -105,6 +105,14 @@ def main():
 
     # Qualcomm commonly registers IFmHci from its Bluetooth HIDL service;
     # do not require a fictitious standalone vendor.qti FM service binary.
+    bt_props = DEVICE/"proprietary-files.txt"
+    bt_props_text = bt_props.read_text(errors="replace") if bt_props.is_file() else ""
+    bt_impl_rel = "vendor/lib64/hw/android.hardware.bluetooth@1.0-impl-qti.so"
+    bt_impl_listed = bool(re.search(r"(?m)^\\s*" + re.escape(bt_impl_rel) + r"\\s*$", bt_props_text))
+    add("PASS" if bt_impl_listed else "BLOCKER", "FM Bluetooth dependency extraction manifest",
+        bt_impl_rel + " is declared for extraction from the matching SM-X216B vendor source"
+        if bt_impl_listed else bt_impl_rel + " is absent from device/samsung/sm6375-common/proprietary-files.txt")
+
     bt_service = VENDOR/"bin/hw/android.hardware.bluetooth@1.0-service-qti"
     bt_service_rc = VENDOR/"etc/init/android.hardware.bluetooth@1.0-service-qti.rc"
     if bt_service.is_file() and bt_service_rc.is_file():
