@@ -88,9 +88,9 @@ def main():
                     starters.append(str(init_file.relative_to(ROOT)))
             except OSError:
                 pass
-        add("PASS" if starters else "BLOCKER", "FM init start trigger",
+        add("PASS" if starters else "UNVERIFIED", "FM init start trigger",
             ", ".join(starters) if starters else
-            "fm_dl is disabled/oneshot, but no 'start fm_dl' directive was found in repository init rc files")
+            "fm_dl is disabled/oneshot and no direct start directive was found in init rc files; a ctl.start/property caller may exist outside these files")
 
     manifest = DEVICE / "configs/manifest.xml"
     try:
@@ -128,8 +128,8 @@ def main():
         add("FOUND", "radio_iris_transport module",
             "module file or modules.load entry found; verify it is the correct driver for this board")
     else:
-        add("BLOCKER", "radio_iris_transport expected by Qualcomm script",
-            "init.qti.fm.sh writes /sys/module/radio_iris_transport/parameters/fmsmd_set, but no matching module file or modules.load entry was found")
+        add("WARNING" if bt_fm_listed else "UNVERIFIED", "legacy radio_iris_transport path",
+            "init.qti.fm.sh writes /sys/module/radio_iris_transport/parameters/fmsmd_set, but this repository does not show that module; do not assume this legacy Iris path matches the board's Slimbus FM route")
 
     board = DEVICE/"BoardConfigCommon.mk"
     if board.is_file() and "PRODUCT_TARGET_VNDK_VERSION := 35" in board.read_text(errors="replace"):
