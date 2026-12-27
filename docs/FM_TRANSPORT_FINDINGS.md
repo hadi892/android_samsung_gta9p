@@ -51,3 +51,17 @@ PDF: https://fccid.io/m/6a6d8939f34313eb613f8ec151df5ec00887f9a17f26ddbce7a34c.p
 ### Audit correction (2026-12-27)
 
 The workflow run for commit `4124f311` completed successfully after the manifest-regex fix. A subsequent review found that this pass only proved the Bluetooth implementation was named in `proprietary-files.txt`; it did not prove the actual binary had been extracted. The audit now checks both independently and reports a blocker when `vendor/lib64/hw/android.hardware.bluetooth@1.0-impl-qti.so` is absent from the repository. This prevents a manifest-only declaration from being mistaken for a complete dependency. The binary remains absent until a matching SM-X216B Samsung source is available; no other OEM's blob is substituted.
+
+
+### 6. Kernel-level check of the WCN3990 Slimbus driver (2026-12-27)
+
+The matching GTA9P kernel source was checked directly in `gta9p/android_kernel_tree_samsung_sm6375`, branch `android-14`:
+- `drivers/bluetooth/btfm_slim.c`, `btfm_slim.h`, `btfm_slim_slave.c`, and `btfm_slim_codec.c` are present.
+- The Makefile builds them as `bt_fm_slim.ko` when `CONFIG_BTFM_SLIM` is enabled.
+- `btfm_slim.c` registers a Linux Slimbus driver matching `btfmslim_slave`, creates the `btfmslim-dev` class/character device, and provides an ioctl named `BT_CMD_SLIM_TEST` for Slimbus hardware initialization. Its exported interface is internal kernel C functions for Slimbus read/write/channel setup and codec registration; the inspected file contains no `EXPORT_SYMBOL` declarations.
+- The port table includes `BTFM_FM_SLIM_TX` entries named `FM_Tx1` and `FM_Tx2`. These are Slimbus audio ports; they are not an FM frequency-tuning API.
+- A repository-wide source-tree search did not find `radio_hci_dev`, `radio_hci_register_dev`, `radio_hci_send_cmd`, `radio_hci_recv_frame`, or a `radio_iris_transport` implementation/module. The GTA9P overlay path inspected also does not declare `compatible = "qcom,iris_fm"`. The tree has `qcom_wcnss_iris.c`, but that filename alone does not establish the legacy FM radio-iris transport.
+
+This narrows the conclusion: the source confirms a WCN3990/Slimbus audio/codec path, but does not expose the RF control transport needed by the Qualcomm FM HIDL implementation. The proprietary `vendor.qti.hardware.fm@1.0-impl.so` and `fm_qsoc_patches` therefore cannot be assumed to work merely because `bt_fm_slim.ko` and the FM blobs are present. The exact matching Samsung Bluetooth/FM implementation and its runtime registration path remain unverified.
+
+No driver, DTS, init, VINTF, or proprietary binary was changed as part of this investigation.
