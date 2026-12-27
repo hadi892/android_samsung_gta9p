@@ -36,6 +36,8 @@ Reference repositories:
 - https://github.com/xiaomi-sm6375-devs/android_device_xiaomi_sm6375-common/blob/lineage-23.2/proprietary-files.txt
 
 The publicly available CTTL/FCC EMC report for model SM-X216B, FCC ID ZCASMX216B, dated 2023-08-30, describes the product as a GSM/WCDMA/LTE/5GNR tablet with Bluetooth and WLAN. In its equipment-description checklist, the FM item is not checked. This is a material warning against assuming that a working FM receiver is physically supported. It is not, by itself, conclusive proof that no FM-capable silicon path exists, but it means software-only enablement cannot be promised from the current evidence.
+
+There is also a conflicting software-side clue: the publicly indexed CSC data for an SM-X216B Android 14 firmware build (`X216BXXU6CYC3`, XID region) lists an FM tuning step of 100 kHz and an FM start frequency of 87.5 MHz. These are regional CSC parameters, not proof that the hardware tuner is populated or that the FM HAL can tune; they may be retained generic configuration. The FCC unchecked FM item remains the stronger hardware-capability warning. Android 16 firmware details for `X216BXXSCEZEB` do not independently establish FM support.
 Report: https://fccid.io/ZCASMX216B
 PDF: https://fccid.io/m/6a6d8939f34313eb613f8ec151df5ec00887f9a17f26ddbce7a34c.pdf
 
