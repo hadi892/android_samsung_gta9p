@@ -1,0 +1,47 @@
+name: FM stack audit
+
+on:
+  push:
+    branches: [main, "fm-android16-bringup"]
+    paths:
+      - "device/samsung/sm6375-common/configs/manifest.xml"
+      - "vendor/samsung/sm6375-common/proprietary/**"
+      - "kernel/samsung/sm6375/**"
+      - "tools/audit_fm_stack.py"
+      - ".github/workflows/fm-stack-audit.yml"
+  pull_request:
+    paths:
+      - "device/samsung/sm6375-common/configs/manifest.xml"
+      - "vendor/samsung/sm6375-common/proprietary/**"
+      - "kernel/samsung/sm6375/**"
+      - "tools/audit_fm_stack.py"
+      - ".github/workflows/fm-stack-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install ELF tools
+        run: sudo apt-get update && sudo apt-get install -y binutils
+      - name: Run static audit
+        id: audit
+        continue-on-error: true
+        run: python3 tools/audit_fm_stack.py --strict --report fm-audit.md
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gta9p-fm-audit
+          path: fm-audit.md
+          if-no-files-found: warn
+      - name: Mark incomplete integration as failed
+        if: steps.audit.outcome == 'failure'
+        run: |
+          echo "FM integration has unresolved blockers. Download the gta9p-fm-audit artifact."
+          exit 1
