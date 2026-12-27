@@ -46,3 +46,8 @@ PDF: https://fccid.io/m/6a6d8939f34313eb613f8ec151df5ec00887f9a17f26ddbce7a34c.p
 - Not confirmed: the missing Bluetooth implementation dependency, whether the present Qualcomm Bluetooth service registers `IFmHci/default` on this build, firmware/calibration pairing, and Android 16 runtime compatibility.
 - Do not copy an FM service binary from an unrelated device and do not enable RTC6226 by assumption.
 - The next valid engineering step is to identify the exact FM service executable and matching firmware from an SM-X216B firmware/vendor source, then verify its ELF dependencies and init/VINTF integration before any device-side testing.
+
+
+### Audit correction (2026-12-27)
+
+The workflow run for commit `4124f311` completed successfully after the manifest-regex fix. A subsequent review found that this pass only proved the Bluetooth implementation was named in `proprietary-files.txt`; it did not prove the actual binary had been extracted. The audit now checks both independently and reports a blocker when `vendor/lib64/hw/android.hardware.bluetooth@1.0-impl-qti.so` is absent from the repository. This prevents a manifest-only declaration from being mistaken for a complete dependency. The binary remains absent until a matching SM-X216B Samsung source is available; no other OEM's blob is substituted.
