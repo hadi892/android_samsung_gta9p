@@ -353,6 +353,7 @@ vendor/lib64/vendor.qti.hardware.automotive.vehicle@1.0.so
 # Bluetooth
 vendor/bin/hw/android.hardware.bluetooth@1.0-service-qti
 vendor/etc/init/android.hardware.bluetooth@1.0-service-qti.rc
+vendor/lib64/hw/android.hardware.bluetooth@1.0-impl-qti.so
 vendor/lib/libqti_vndfwk_detect.so
 vendor/lib/libsoc_helper.so
 vendor/lib64/libqti_vndfwk_detect.so
